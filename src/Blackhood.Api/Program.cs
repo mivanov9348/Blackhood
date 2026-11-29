@@ -92,10 +92,8 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapCharacterEndpoints();
-app.MapTavernEndpoints();
-app.MapGiftsEndpoints();
-app.MapBonesEndpoints();
 app.MapAdminEndpoints();
 app.MapLogEndpoints();
+app.MapVillageEndpoints();
 
 app.Run();

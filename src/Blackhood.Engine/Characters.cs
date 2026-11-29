@@ -50,19 +50,8 @@ public sealed record TableGuest(
     string HostIntroduction,
     string MetAgainLine,
     string DeathLine,
-    /// <summary>One visible gesture shown when they sit down — the first lesson in reading tells.</summary>
-    string IntroGesture);
+    /// <summary>One visible gesture shown when they arrive — the first lesson in reading tells.</summary>
+    string IntroGesture,
+    /// <summary>What they say when someone accuses them.</summary>
+    string AccusedLine = "");
 
-/// <summary>The host running the table, with the lines used by the arrival scene.</summary>
-public sealed record TableHost(
-    string Code,
-    string Name,
-    string Title,
-    int PortraitHue,
-    bool HasPortrait,
-    string Greeting,
-    string MetAgainGreeting,
-    string ReplyWho,
-    string ReplyBegin,
-    string ReplySilent,
-    string RoleDeal);

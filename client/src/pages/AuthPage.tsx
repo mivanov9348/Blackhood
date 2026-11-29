@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth'
-import { Embers } from '../components/Embers'
+import { Snow } from '../components/Snow'
 
 type Mode = 'login' | 'register'
 
@@ -29,12 +29,12 @@ export default function AuthPage() {
 
   return (
     <div className="screen screen--center">
-      <Embers />
+      <Snow />
       <div className="vignette" />
 
       <div className="auth">
         <h1 className="logo logo--small">Blackhood</h1>
-        <p className="tagline">The tavern door is open. Tell us your name.</p>
+        <p className="tagline">The pass is closing. Tell us your name before the snow does.</p>
 
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'tab tab--active' : 'tab'} onClick={() => { setMode('login'); setError(null) }}>
@@ -72,7 +72,7 @@ export default function AuthPage() {
           {error && <p className="form-error">{error}</p>}
 
           <button className="btn btn--primary" type="submit" disabled={busy}>
-            {busy ? '…' : mode === 'login' ? 'Enter the tavern' : 'Sign the guest book'}
+            {busy ? '…' : mode === 'login' ? 'Enter Blackhood' : 'Sign the parish book'}
           </button>
         </form>
       </div>

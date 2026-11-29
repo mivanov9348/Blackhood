@@ -1,51 +1,53 @@
-using Blackhood.Engine;
-using Blackhood.Engine.Gifts;
+using Blackhood.Engine.Village;
 
 namespace Blackhood.Engine.Tests;
 
 internal static class Fixtures
 {
-    public static readonly TableHost Host = new("H01", "The Gentleman", "The Host", 15, false,
-        "Welcome.", "Welcome back.", "The host.", "Let us begin.", "As you wish.", "Your role.");
-
-    public static List<TableGuest> Guests(int count = 8) => Enumerable.Range(1, count).Select(i =>
-        new TableGuest($"P{i:00}", $"Guest {i}", $"Title {i}", i * 40, false,
-            new Traits(Insight: 1 + i % 5, Cunning: 1 + (i + 2) % 5, Composure: 1 + (i + 1) % 5, Greed: 1 + (i + 3) % 5, FearOfLoss: 1 + (i + 4) % 5),
+    public static List<TableGuest> Guests(int count = 12) => Enumerable.Range(1, count).Select(i =>
+        new TableGuest($"P{i:00}", $"Guest {i}", $"Title {i}", i * 30, false,
+            new Traits(Insight: 1 + i % 5, Calculation: 1 + (i + 1) % 5, Cunning: 1 + (i + 2) % 5, Charisma: 1 + (i + 3) % 5,
+                Composure: 1 + (i + 4) % 5, Boldness: 1 + (i + 2) % 5, Loyalty: 1 + i % 5, Revenge: 1 + (i + 1) % 5, FearOfLoss: 1 + (i + 3) % 5),
             [new Tell(TellState.Lying, "Spins a coin", true), new Tell(TellState.Afraid, "Looks at the door", false)],
-            "Hello.", null, $"Guest {i}.", "Again.", "Ah…", "Spins a coin")).ToList();
+            "Hello.", null, $"Guest {i}.", "Again.", "Ah…", "Spins a coin", "Me? Never.")).ToList();
 
-    /// <summary>A 5-player match with a human at seat 0, stopped at the first whisper.</summary>
-    public static GiftsMatch HumanMatch(int seed = 1) =>
-        GiftsGame.Create("You", seed, Host, Guests(), new HashSet<string>());
-
-    /// <summary>Puts the match in a controlled state for a rule test.</summary>
-    public static GiftsMatch Scenario(int candle = 2, int assassinSeat = 1)
+    /// <summary>A village with a human at seat 0 holding the given role.</summary>
+    public static VillageMatch WithHumanRole(VillageRole role, int players = 9, int seed = 1)
     {
-        var m = HumanMatch();
-        m.Candle = candle;
-        foreach (var p in m.Players)
+        for (var s = seed; s < seed + 500; s++)
         {
-            p.Role = p.Seat == assassinSeat ? Role.Assassin : Role.Guest;
-            p.Hand.Clear();
+            var m = VillageGame.Create("You", s, Guests(), players);
+            if (m.Players[0].Role == role) return m;
         }
-        m.Phase = GiftsPhase.Delivery;
-        return m;
+        throw new InvalidOperationException($"No seed gave the human the {role} role.");
     }
 
-    public static Item Give(GiftsMatch m, int seat, ItemType type)
-    {
-        var item = GiftsGame.NewItem(m, type);
-        m.Players[seat].Hand.Add(item);
-        return item;
-    }
+    public static int Seat(VillageMatch m, VillageRole role, bool npc = true) =>
+        m.Players.First(p => p.Role == role && (!npc || !p.IsHuman) && p.Alive).Seat;
 
-    /// <summary>Sends a card gift and resolves it with the given response, bypassing the phase loop.</summary>
-    public static Gift Deliver(GiftsMatch m, int from, int to, ItemType type, DeliveryResponse response = DeliveryResponse.Accept, Declaration declared = Declaration.Bread)
+    /// <summary>Plays the human seat with simple, always-legal moves until the match ends.</summary>
+    public static void PlayHuman(VillageMatch m, int maxSteps = 2000)
     {
-        var card = GiftsGame.NewItem(m, type);
-        var g = new Gift { Id = m.Gifts.Count + 1, Candle = m.Candle, From = from, To = to, Kind = GiftKind.Card, Card = card, Declared = declared, Announced = true };
-        m.Gifts.Add(g);
-        GiftsGame.ApplyResponse(m, g, response);
-        return g;
+        for (var i = 0; i < maxSteps && m.Phase != VillagePhase.Finished; i++)
+        {
+            var view = VillageView.ForSeat(m, 0);
+            var pending = view.Pending;
+            if (pending is null)
+            {
+                if (!m.Players[0].Alive) { VillageGame.WatchToEnd(m, 0); continue; }
+                // A Villager or Hunter at night has nothing to do; the engine should not be waiting.
+                throw new InvalidOperationException($"Stuck in {m.Phase} with nothing pending.");
+            }
+            var target = pending.Targets.Count > 0 ? pending.Targets[i % pending.Targets.Count] : (int?)null;
+            switch (pending.Kind)
+            {
+                case "kill" or "heal" or "investigate": VillageGame.NightAct(m, 0, target); break;
+                case "continue": VillageGame.Continue(m, 0); break;
+                case "shoot": VillageGame.HunterShoot(m, 0, target!.Value); break;
+                case "speak": VillageGame.Speak(m, 0, i % 3 == 0 ? StatementKind.Silent : StatementKind.Accuse, target); break;
+                case "vote": VillageGame.CastVote(m, 0, target!.Value); break;
+                default: throw new InvalidOperationException(pending.Kind);
+            }
+        }
     }
 }

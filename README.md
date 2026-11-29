@@ -1,27 +1,35 @@
-# Blackhood *(работно заглавие)*
+# Blackhood
 
-Браузърна игра в странна средновековна страноприемница с кръчмарски игри. Главната игра е **Gifts (Дарове)** — анонимни дарове, Убиец и алчен Домакин. Самата игра е изцяло на английски.
+Средновековна игра на **Мафия** в браузъра: затрупано от сняг село, тайни роли, нощи на убийства и дни на обвинения. Сингълплейър срещу NPC селяни; мултиплейърът е в менюто, но засега е празен. Самата игра е изцяло на английски.
+
+> Старата версия със страноприемницата (Gifts, Bones) е запазена в локалния клон `inn-prototype`.
 
 📜 **Правила и документация (Word):**
-- Правила на Gifts: [English](docs/Blackhood-Gifts-Rules-EN.docx) · [Български](docs/Blackhood-Gifts-Rules-BG.docx)
+- Правила: [English](docs/Blackhood-Rules-EN.docx) · [Български](docs/Blackhood-Rules-BG.docx)
 - Документация на проекта: [English](docs/Blackhood-Documentation-EN.docx) · [Български](docs/Blackhood-Documentation-BG.docx)
-- По-ранни бележки (преди Gifts): [BG](docs/progress.bg.md) · [EN](docs/progress.en.md)
+- Най-ранни бележки (от първия прототип): [BG](docs/progress.bg.md) · [EN](docs/progress.en.md)
 
 ## Структура
 
 | Папка | Какво е | С какво се отваря |
 |---|---|---|
 | `Blackhood.sln` | C# решението | **Visual Studio** |
-| `src/Blackhood.Engine` | Чиста логика: `Gifts/` (правила, NPC AI, Домакин, изглед, числа) | |
-| `src/Blackhood.Data` | EF Core **code-first**: потребители + кесия, партии, персонажи; миграциите са в `Migrations/` | |
-| `src/Blackhood.Api` | ASP.NET Core API: вход, таверна, Gifts, админ на персонажите | |
-| `tests/Blackhood.Engine.Tests` | xUnit: правилата + симулация на хиляди вечери AI срещу AI | |
-| `client/` | React + Vite + TypeScript: зала на таверната, Пристигане, маса за Gifts, админ | **VS Code** |
-| `content/characters/` | Персонажите като JSON (P01–P13, H01–H05), на английски — пълнят празна база | |
+| `src/Blackhood.Engine` | Чиста логика: `Village/` (състояние, правила и фази, NPC AI, изглед) | |
+| `src/Blackhood.Data` | EF Core **code-first**: потребители, партии, логове, персонажи; миграциите са в `Migrations/` | |
+| `src/Blackhood.Api` | ASP.NET Core API: вход, село (`/api/village`), логове, админ на персонажите | |
+| `tests/Blackhood.Engine.Tests` | xUnit: правилата + симулация на цели села AI срещу AI (7/9/11 души) | |
+| `client/` | React + Vite + TypeScript: главно меню, пристигане в селото, екран на селото, админ | **VS Code** |
+| `content/characters/` | Персонажите като JSON, на английски — пълнят празна база (P01–P13 играят като селяни) | |
 | `content/portraits/` | Качените портрети | |
 | `tools/` | Внос на листовете, английски превод, генератор на Word документите (`node tools/word-docs/build.js`) | |
 
-## Пускане
+## Пускане с един клик (за тестване)
+
+- **Двоен клик на `Start Blackhood.cmd`** (или на прекия път **Blackhood** на десктопа): пуска API-то и клиента в два минимизирани прозореца, изчаква ги и отваря играта в браузъра. Ако API-то вече върви от Visual Studio, ползва него.
+- **`Stop Blackhood.cmd`** (или **Stop Blackhood** на десктопа) спира и двете.
+- Преките пътища се създават наново с `tools/run/create-shortcuts.ps1`.
+
+## Пускане ръчно
 
 **1. API** — във Visual Studio: стартов проект `Blackhood.Api`, профил **http**, F5. Или:
 
@@ -76,6 +84,6 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -Q "CREATE DATABASE [Blackhood] ON (FILENA
 
 ## Логове на игрите
 
-Всяка партия (Gifts и Bones) пише ред по ред в таблицата `GameLogs`: начало с ролите, всеки ход на играча, събитията, грешките, тайните нощни отчети и резултата. Админите ги виждат на `GET /api/admin/logs` и `GET /api/admin/logs/{matchId}`.
+Всяко село пише ред по ред в таблицата `GameLogs`: начало с ролите, всеки ход на играча, събитията, грешките, тайните нощни отчети и резултата. Админите ги виждат на `GET /api/admin/logs` и `GET /api/admin/logs/{matchId}`.
 
 Админите виждат линк **Персонажи** в главното меню → `/admin`.

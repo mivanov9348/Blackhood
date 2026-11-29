@@ -81,34 +81,6 @@ button {
   animation: breathe 2.4s ease-in-out infinite;
 }
 
-/* ---------- Embers ---------- */
-
-.embers {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.ember {
-  position: absolute;
-  bottom: -10px;
-  border-radius: 50%;
-  background: var(--ember-hot);
-  box-shadow: 0 0 6px 2px rgba(255, 140, 50, 0.7);
-  opacity: 0;
-  animation-name: rise;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@keyframes rise {
-  0% { transform: translate(0, 0); opacity: 0; }
-  10% { opacity: 0.9; }
-  70% { opacity: 0.5; }
-  100% { transform: translate(var(--drift), -105vh); opacity: 0; }
-}
-
 @keyframes breathe {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
@@ -358,4 +330,101 @@ button {
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   color: #5b4a37;
+}
+
+/* ---------- Shared: portraits, nameplates, chips, snow ---------- */
+
+.portrait {
+  width: 84px;
+  height: 100px;
+  border-radius: 10px;
+  border: 1px solid #3d2a1b;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+}
+
+.portrait--host {
+  width: 120px;
+  height: 144px;
+  border-color: #6b2a1a;
+  box-shadow: 0 0 30px rgba(139, 32, 32, 0.45), 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.portrait--image {
+  object-fit: cover;
+  display: block;
+}
+
+.nameplate {
+  margin-top: 6px;
+  padding: 3px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(10, 6, 4, 0.8);
+  border: 1px solid #3a2617;
+  border-radius: 3px;
+  max-width: 180px;
+}
+
+.nameplate strong {
+  font-family: var(--font-caps);
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.nameplate span {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.panel__title {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-caps);
+  font-weight: 500;
+  font-size: 1.05rem;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  text-align: center;
+  border-bottom: 1px solid #3a2617;
+  padding-bottom: 0.5rem;
+}
+
+.chip {
+  padding: 1px 7px;
+  font-size: 0.78rem;
+  background: rgba(10, 6, 4, 0.85);
+  border: 1px solid #3a2617;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.chip--muted {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #e8eef7;
+  box-shadow: 0 0 4px rgba(220, 230, 255, 0.6);
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--drift), 105vh); }
 }

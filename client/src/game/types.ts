@@ -1,95 +1,102 @@
-// Mirrors Blackhood.Engine.Gifts.GiftsView (enums are serialized as strings).
+// Mirrors Blackhood.Engine.Village.VillageView (enums arrive as strings).
 
-export type ItemType = 'Dagger' | 'Wine' | 'ClosedDoor' | 'Monocle' | 'Bread' | 'Amulet' | 'Poison' | 'Mirror'
-export type Declaration = 'Purse' | 'Bread' | 'Wine' | 'Monocle' | 'ClosedDoor' | 'Amulet' | 'Mirror'
-export type Role = 'Guest' | 'Assassin'
-export type Phase = 'Whisper' | 'Gifts' | 'Delivery' | 'WineChoice' | 'LastWhisper' | 'Dawn' | 'Discard' | 'Pointing' | 'Finished'
-export type OfferKind = 'Amulet' | 'Poison' | 'Mirror' | 'Door' | 'Rumor' | 'LearnSender' | 'Diversion' | 'Peek'
-export type GiftKind = 'Card' | 'Purse' | 'FreeBread'
-export type GiftOutcome = 'Pending' | 'Accepted' | 'DoorClosed' | 'Mirrored'
-export type DeliveryResponse = 'Accept' | 'CloseDoor' | 'Mirror'
-export type Winner = 'None' | 'Guests' | 'Assassin'
+export type VillageRole = 'Villager' | 'Hooded' | 'Healer' | 'Inquisitor' | 'Hunter'
+export type Team = 'Village' | 'Hooded'
+export type VillagePhase = 'Night' | 'Dawn' | 'HunterShot' | 'Discussion' | 'Vote' | 'Verdict' | 'Finished'
+export type DeathCause = 'Killed' | 'Hanged' | 'Shot'
+export type StatementKind = 'Accuse' | 'Agree' | 'Defend' | 'ClaimRole' | 'Investigation' | 'Silent'
+export type PendingKind = 'kill' | 'heal' | 'investigate' | 'speak' | 'vote' | 'shoot' | 'continue'
 
-export interface Item { id: number; type: ItemType }
+export interface VillagerIntro {
+  line: string
+  direction: string | null
+  gesture: string
+}
 
-export interface GuestIntro { hostIntroduction: string; line: string; direction: string | null; gesture: string }
-
-export interface SeatView {
+export interface VillagerView {
   seat: number
   code: string
   name: string
   title: string
   portraitHue: number
   hasPortrait: boolean
-  metBefore: boolean
   isMe: boolean
   alive: boolean
-  gold: number
-  lastDelta: number
-  handCount: number
-  role: Role | null
-  revealedHand: ItemType[] | null
-  ghostPoint: number | null
-  deathCause: 'Dagger' | 'Poison' | null
-  intro: GuestIntro | null
+  deathCause: DeathCause | null
+  /** Known only for yourself, the dead, your fellow Hooded, and everyone once the game is over. */
+  role: VillageRole | null
+  claimedRole: VillageRole | null
+  /** Your own Inquisitor results. */
+  checkedHooded: boolean | null
+  hasVoted: boolean
+  intro: VillagerIntro | null
 }
 
-export interface HostView {
-  code: string
-  name: string
-  title: string
-  portraitHue: number
-  hasPortrait: boolean
-  metBefore: boolean
-  intro: { greeting: string; replyWho: string; replyBegin: string; replySilent: string; roleDeal: string }
+export interface Statement {
+  day: number
+  round: number
+  speaker: number
+  kind: StatementKind
+  target: number | null
+  role: VillageRole | null
+  hooded: boolean | null
+  text: string
 }
 
-export interface GiftsEvent { candle: number; kind: string; text: string; seat: number | null; target: number | null }
-export interface PrivateNote { candle: number; seat: number; text: string }
-export interface OfferView { id: number; kind: OfferKind; price: number; text: string; emergency: boolean }
-export interface ServiceView { kind: OfferKind; price: number; text: string; needsTarget: boolean; needsGift: boolean }
-export interface AnnouncedGift { id: number; to: number; declared: Declaration; outcome: GiftOutcome; sentByMe: boolean }
-export interface MyGift { id: number; declared: Declaration; outcome: GiftOutcome; contents: string }
-export interface DawnReport { candle: number; died: number[]; amuletsBroken: number; richestSeat: number | null; goldDeltas: Record<string, number> }
-export interface FinalScore { seat: number; gold: number; pointedRight: boolean; daggerPenalty: number; score: number }
+export interface VillageEvent {
+  day: number
+  kind: string
+  text: string
+  seat: number | null
+  target: number | null
+}
 
-export interface GiftsView {
+export interface VillageNote {
+  day: number
+  seat: number
+  text: string
+}
+
+export interface PendingAction {
+  kind: PendingKind
+  targets: number[]
+}
+
+export interface VillageView {
   id: string
-  candle: number
-  totalCandles: number
-  phase: Phase
+  villageName: string
+  day: number
+  phase: VillagePhase
   introDone: boolean
-  quota: number
-  deaths: number
-  host: HostView
-  me: { seat: number; name: string; role: Role; gold: number; hand: Item[]; alive: boolean; poisoned: boolean; giftSent: boolean; pendingWine: number; finalPoint: number | null }
-  players: SeatView[]
-  chest: { amulets: number; poisons: number; mirrors: number }
-  deckCount: number
-  offers: OfferView[]
-  services: ServiceView[]
-  events: GiftsEvent[]
-  notes: PrivateNote[]
-  pending: { giftId: number; declared: Declaration; canCloseDoor: boolean; canMirror: boolean } | null
-  tonightGifts: AnnouncedGift[]
-  myLastNightGifts: MyGift[]
-  discardCount: number
-  dawn: DawnReport | null
-  result: { winner: Winner; winnerSeats: number[]; scores: FinalScore[]; slayerSeat: number | null; youWon: boolean; youSurvived: boolean } | null
+  me: { seat: number; name: string; role: VillageRole; alive: boolean; lastHealed: number | null }
+  players: VillagerView[]
+  pending: PendingAction | null
+  today: Statement[]
+  events: VillageEvent[]
+  notes: VillageNote[]
+  dawn: { day: number; victim: number | null; saved: boolean } | null
+  verdict: { day: number; votes: Record<string, number>; hanged: number | null } | null
+  winner: Team | null
+  hoodedLeft: number
+  total: number
 }
 
-export interface GiftsResponse { match: GiftsView; profileGold: number; payout: number | null }
+export interface VillageSummary {
+  id: string
+  villageName: string
+  players: number
+  day: number
+  phase: VillagePhase
+  role: VillageRole
+  winner: Team | null
+  won: boolean | null
+  startedAt: string
+}
 
-export interface GiftsAction {
-  type: string
-  offerId?: number
-  service?: OfferKind
-  target?: number
-  giftId?: number
-  itemId?: number
-  kind?: GiftKind
-  declaration?: Declaration
-  purse?: number
-  response?: DeliveryResponse
-  itemIds?: number[]
+export interface VillageAction {
+  type: 'night' | 'continue' | 'speak' | 'vote' | 'shoot' | 'watch'
+  target?: number | null
+  statement?: StatementKind
+  role?: VillageRole
+  hooded?: boolean
 }

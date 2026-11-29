@@ -1,5 +1,5 @@
 // Builds the Word documents in docs/:
-//   Blackhood-Gifts-Rules-EN.docx / -BG.docx
+//   Blackhood-Rules-EN.docx / -BG.docx
 //   Blackhood-Documentation-EN.docx / -BG.docx
 // Usage: node tools/word-docs/build.js
 const fs = require('fs')

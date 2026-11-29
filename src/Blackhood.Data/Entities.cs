@@ -20,9 +20,11 @@ public enum MatchMode
 
 public static class GameKinds
 {
+    /// <summary>Blackhood itself: a village, its roles, its nights and its gallows.</summary>
+    public const string Village = "Village";
     public const string Gifts = "Gifts";
     public const string Bones = "Bones";
-    /// <summary>Matches from the first prototype (secret roles + market). No longer playable.</summary>
+    /// <summary>Gifts, Bones and the first prototype are no longer playable (see the inn-prototype branch).</summary>
     public const string Legacy = "Legacy";
 }
 

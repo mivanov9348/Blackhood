@@ -1,54 +1,55 @@
-import type { Declaration, ItemType, Phase, Role } from './types'
+import type { DeathCause, VillagePhase, VillageRole } from './types'
 
-export const itemInfo: Record<ItemType, { name: string; glyph: string; text: string; chest?: boolean }> = {
-  Dagger: { name: 'Dagger', glyph: '†', text: "Sent by the Assassin, it kills at dawn. From anyone else it's harmless — but −2 gold at the end if you still hold it. Can't be discarded, only given away." },
-  Wine: { name: 'Wine', glyph: '🍷', text: 'When you receive it, learn who sent any one gift tonight.' },
-  ClosedDoor: { name: 'Closed Door', glyph: '🚪', text: 'Play when a gift is announced for you: it goes back to the sender unopened.' },
-  Monocle: { name: 'Monocle', glyph: '🧐', text: "Play during the whisper: secretly see one player's hand." },
-  Bread: { name: 'Bread', glyph: '🍞', text: 'Does nothing. An honest, empty gift.' },
-  Amulet: { name: 'Amulet', glyph: '🧿', text: 'Held at dawn, it stops one death. Then the amulet and the weapon leave the game.', chest: true },
-  Poison: { name: 'Poison', glyph: '⚗', text: 'The receiver dies at the NEXT dawn unless they hold an Amulet. Every death counts towards the Assassin.', chest: true },
-  Mirror: { name: 'Mirror', glyph: '🪞', text: "Play when a gift is announced for you: its effect turns on the sender. The Assassin's dagger finds his own heart.", chest: true },
-}
-
-export const declarationName: Record<Declaration, string> = {
-  Purse: 'a Purse',
-  Bread: 'Bread',
-  Wine: 'Wine',
-  Monocle: 'a Monocle',
-  ClosedDoor: 'a Closed Door',
-  Amulet: 'an Amulet',
-  Mirror: 'a Mirror',
-}
-
-export const declarations: Declaration[] = ['Purse', 'Bread', 'Wine', 'Monocle', 'ClosedDoor', 'Amulet', 'Mirror']
-
-/** What you would honestly announce for a card (Dagger and Poison have no honest word). */
-export const honestDeclaration: Partial<Record<ItemType, Declaration>> = {
-  Bread: 'Bread', Wine: 'Wine', Monocle: 'Monocle', ClosedDoor: 'ClosedDoor', Amulet: 'Amulet', Mirror: 'Mirror',
-}
-
-export const roleInfo: Record<Role, { name: string; goal: string; hint: string }> = {
-  Assassin: {
-    name: 'The Assassin',
-    goal: 'Let enough candles go out. Every death counts — however it happens.',
-    hint: "Your daggers kill from the second candle. Disguise them as something pleasant. Beware of mirrors.",
+export const roleInfo: Record<VillageRole, { name: string; as: string; goal: string; hint: string; night: string | null }> = {
+  Villager: {
+    name: 'Villager',
+    as: 'a Villager',
+    goal: 'Find the Hooded and hang them.',
+    hint: 'You have no power at night — only your eyes, your voice and your vote. Watch who lies.',
+    night: null,
   },
-  Guest: {
-    name: 'A Guest',
-    goal: "Survive the six candles with fewer deaths than the Assassin needs. Then the living guest with the most gold is the guest of honour.",
-    hint: 'Name the Assassin at the end for +5 gold. A mirror or poison that kills him pays +5 more.',
+  Hooded: {
+    name: 'Hooded',
+    as: 'one of the Hooded',
+    goal: 'Outnumber the honest village.',
+    hint: 'Each night you and your brothers choose someone to kill. By day, lie well.',
+    night: 'Choose who dies tonight.',
+  },
+  Healer: {
+    name: 'Healer',
+    as: 'the Healer',
+    goal: 'Keep the village alive. Find the Hooded.',
+    hint: 'Each night protect one person — never the same person two nights in a row.',
+    night: 'Choose whom to protect tonight.',
+  },
+  Inquisitor: {
+    name: 'Inquisitor',
+    as: 'the Inquisitor',
+    goal: 'Unmask the Hooded.',
+    hint: 'Each night question one person and learn whether they wear the hood. Speak too soon and you die.',
+    night: 'Choose whom to question tonight.',
+  },
+  Hunter: {
+    name: 'Hunter',
+    as: 'the Hunter',
+    goal: 'Find the Hooded and hang them.',
+    hint: 'If you die — by knife or by rope — you take one person with you.',
+    night: null,
   },
 }
 
-export const phaseName: Record<Phase, string> = {
-  Whisper: 'The whisper',
-  Gifts: 'The gifts',
-  Delivery: 'Delivery',
-  WineChoice: 'Wine',
-  LastWhisper: 'The last whisper',
+export const phaseName: Record<VillagePhase, string> = {
+  Night: 'Night',
   Dawn: 'Dawn',
-  Discard: 'Dawn',
-  Pointing: 'Name the Assassin',
+  HunterShot: 'The Hunter’s shot',
+  Discussion: 'The square',
+  Vote: 'The vote',
+  Verdict: 'Dusk',
   Finished: 'The end',
+}
+
+export const deathName: Record<DeathCause, string> = {
+  Killed: 'killed',
+  Hanged: 'hanged',
+  Shot: 'shot',
 }
