@@ -1,55 +1,44 @@
-import type { DeathCause, VillagePhase, VillageRole } from './types'
+import type { DeathCause, PendingKind, VillagePhase, VillageRole } from './types'
 
-export const roleInfo: Record<VillageRole, { name: string; as: string; goal: string; hint: string; night: string | null }> = {
-  Villager: {
-    name: 'Villager',
-    as: 'a Villager',
-    goal: 'Find the Hooded and hang them.',
-    hint: 'You have no power at night — only your eyes, your voice and your vote. Watch who lies.',
-    night: null,
-  },
-  Hooded: {
-    name: 'Hooded',
-    as: 'one of the Hooded',
-    goal: 'Outnumber the honest village.',
-    hint: 'Each night you and your brothers choose someone to kill. By day, lie well.',
-    night: 'Choose who dies tonight.',
-  },
-  Healer: {
-    name: 'Healer',
-    as: 'the Healer',
-    goal: 'Keep the village alive. Find the Hooded.',
-    hint: 'Each night protect one person — never the same person two nights in a row.',
-    night: 'Choose whom to protect tonight.',
-  },
-  Inquisitor: {
-    name: 'Inquisitor',
-    as: 'the Inquisitor',
-    goal: 'Unmask the Hooded.',
-    hint: 'Each night question one person and learn whether they wear the hood. Speak too soon and you die.',
-    night: 'Choose whom to question tonight.',
-  },
-  Hunter: {
-    name: 'Hunter',
-    as: 'the Hunter',
-    goal: 'Find the Hooded and hang them.',
-    hint: 'If you die — by knife or by rope — you take one person with you.',
-    night: null,
-  },
+export const allRoles: VillageRole[] = [
+  'Villager', 'Confessor', 'Healer', 'Hunter', 'Gravedigger', 'Watchman', 'Beggar', 'Tracker', 'Innkeeper', 'Witness',
+  'Herbalist', 'Knight', 'Blacksmith', 'Mayor', 'Judge', 'Bellringer', 'Apprentice', 'Twin', 'Matchmaker', 'Elder', 'Monk', 'Killer',
+]
+
+/** "the Healer", "a Villager"… */
+export function roleAs(r: VillageRole) {
+  return r === 'Villager' ? 'a Villager' : r === 'Twin' ? 'a Twin' : `the ${r}`
 }
+
+export const roleGoal = (r: VillageRole) => (r === 'Killer' ? 'Kill until nobody can stop you — or until the thaw.' : 'Find the Killer and hang them.')
 
 export const phaseName: Record<VillagePhase, string> = {
   Night: 'Night',
-  Dawn: 'Dawn',
+  Dawn: 'Morning',
   HunterShot: 'The Hunter’s shot',
   Discussion: 'The square',
-  Vote: 'The vote',
+  Vote: 'Evening vote',
   Verdict: 'Dusk',
   Finished: 'The end',
 }
 
 export const deathName: Record<DeathCause, string> = {
   Killed: 'killed',
+  Poisoned: 'poisoned',
   Hanged: 'hanged',
   Shot: 'shot',
+  Grief: 'grief',
+}
+
+/** Night prompts and button verbs. */
+export const nightText: Partial<Record<PendingKind, { prompt: string; verb: string }>> = {
+  kill: { prompt: 'Choose who dies tonight.', verb: 'Kill' },
+  heal: { prompt: 'Choose whom to protect tonight.', verb: 'Protect' },
+  guard: { prompt: 'Choose whose door you guard with your body.', verb: 'Guard' },
+  watch: { prompt: 'Choose whose house you watch from the snow.', verb: 'Watch' },
+  track: { prompt: 'Choose whom you follow into the dark.', verb: 'Follow' },
+  drunk: { prompt: 'Choose whom you get drunk tonight.', verb: 'Pour for' },
+  shield: { prompt: 'Forge your one shield tonight?', verb: 'Shield' },
+  potion: { prompt: 'Use your one potion of life?', verb: 'Save' },
+  bind: { prompt: 'Choose two people to bind together.', verb: 'Bind' },
 }

@@ -13,13 +13,14 @@ namespace Blackhood.Api.Endpoints;
 public sealed record NewVillage(int? Players);
 
 /// <summary>
-/// One move of the human. Type: night (Target = whom to kill/heal/investigate, null to sleep),
-/// continue, speak (Statement + Target/Role/Hooded), vote (Target, −1 = abstain), shoot (Target), watch.
+/// One move of the human. Type: night (Target/Target2; null target = leave an optional skill unused),
+/// confess (Target), continue, speak (Statement + Target/Target2/Role), vote (Target, −1 = abstain),
+/// pardon (the Judge), shoot (Target), watch.
 /// </summary>
-public sealed record VillageAction(string Type, int? Target = null, StatementKind? Statement = null, VillageRole? Role = null, bool? Hooded = null)
+public sealed record VillageAction(string Type, int? Target = null, StatementKind? Statement = null, VillageRole? Role = null, int? Target2 = null)
 {
     public override string ToString() =>
-        Type + (Statement is { } s ? $" {s}" : "") + (Target is { } t ? $" → {t}" : "") + (Role is { } r ? $" as {r}" : "") + (Hooded is { } h ? (h ? " (hooded)" : " (clean)") : "");
+        Type + (Statement is { } s ? $" {s}" : "") + (Target is { } t ? $" → {t}" : "") + (Target2 is { } t2 ? $" & {t2}" : "") + (Role is { } r ? $" as {r}" : "");
 }
 
 public sealed record VillageSummary(Guid Id, string VillageName, int Players, int Day, string Phase, string Role, string? Winner, bool? Won, DateTime StartedAt);
@@ -40,13 +41,12 @@ public static class VillageEndpoints
         {
             var user = await users.GetUserAsync(principal);
             if (user is null) return Results.Unauthorized();
-            var size = request.Players ?? 9;
-            if (!VillageRules.Sizes.Contains(size))
-                return Results.BadRequest(new { message = $"A village has {string.Join(", ", VillageRules.Sizes)} people." });
+            var size = request.Players ?? 12;
+            if (size is < VillageRules.MinPlayers or > VillageRules.MaxPlayers)
+                return Results.BadRequest(new { message = $"A village has {VillageRules.MinPlayers}–{VillageRules.MaxPlayers} people." });
 
+            // Written characters first; generated townsfolk fill the rest.
             var pool = await catalog.GetGuestPoolAsync();
-            if (pool.Count < size - 1)
-                return Results.Problem($"Need {size - 1} published villagers, found {pool.Count}.", statusCode: StatusCodes.Status409Conflict);
 
             var seed = Random.Shared.Next();
             var match = VillageGame.Create(user.UserName ?? "You", seed, pool, size);
@@ -119,9 +119,11 @@ public static class VillageEndpoints
             {
                 switch (action.Type)
                 {
-                    case "night": VillageGame.NightAct(match, 0, action.Target); break;
+                    case "night": VillageGame.NightAct(match, 0, action.Target, action.Target2); break;
+                    case "confess": VillageGame.Confess(match, 0, action.Target ?? -1); break;
+                    case "pardon": VillageGame.Pardon(match, 0); break;
                     case "continue": VillageGame.Continue(match, 0); break;
-                    case "speak": VillageGame.Speak(match, 0, action.Statement ?? StatementKind.Silent, action.Target, action.Role, action.Hooded); break;
+                    case "speak": VillageGame.Speak(match, 0, action.Statement ?? StatementKind.Silent, action.Target, action.Role, action.Target2); break;
                     case "vote": VillageGame.CastVote(match, 0, action.Target ?? -1); break;
                     case "shoot": VillageGame.HunterShoot(match, 0, action.Target ?? -1); break;
                     case "watch": VillageGame.WatchToEnd(match, 0); break;

@@ -1,11 +1,17 @@
 // Mirrors Blackhood.Engine.Village.VillageView (enums arrive as strings).
 
-export type VillageRole = 'Villager' | 'Hooded' | 'Healer' | 'Inquisitor' | 'Hunter'
-export type Team = 'Village' | 'Hooded'
+export type VillageRole =
+  | 'Villager' | 'Killer' | 'Confessor' | 'Healer' | 'Hunter' | 'Gravedigger' | 'Watchman' | 'Beggar' | 'Tracker'
+  | 'Innkeeper' | 'Witness' | 'Herbalist' | 'Knight' | 'Blacksmith' | 'Mayor' | 'Judge' | 'Bellringer' | 'Apprentice'
+  | 'Twin' | 'Matchmaker' | 'Elder' | 'Monk'
+export type Team = 'Village' | 'Killer'
 export type VillagePhase = 'Night' | 'Dawn' | 'HunterShot' | 'Discussion' | 'Vote' | 'Verdict' | 'Finished'
-export type DeathCause = 'Killed' | 'Hanged' | 'Shot'
-export type StatementKind = 'Accuse' | 'Agree' | 'Defend' | 'ClaimRole' | 'Investigation' | 'Silent'
-export type PendingKind = 'kill' | 'heal' | 'investigate' | 'speak' | 'vote' | 'shoot' | 'continue'
+export type DeathCause = 'Killed' | 'Poisoned' | 'Hanged' | 'Shot' | 'Grief'
+export type StatementKind = 'Accuse' | 'Agree' | 'Defend' | 'ClaimRole' | 'Reveal' | 'Saw' | 'Silent'
+export type TownEvent = 'None' | 'Blizzard' | 'FullMoon' | 'Fog' | 'Feast' | 'WitchHunt' | 'PlagueMark' | 'MarketDay'
+export type PendingKind =
+  | 'kill' | 'heal' | 'guard' | 'watch' | 'track' | 'drunk' | 'shield' | 'ring' | 'potion' | 'bind'
+  | 'confess' | 'speak' | 'vote' | 'shoot' | 'continue'
 
 export interface VillagerIntro {
   line: string
@@ -23,12 +29,14 @@ export interface VillagerView {
   isMe: boolean
   alive: boolean
   deathCause: DeathCause | null
-  /** Known only for yourself, the dead, your fellow Hooded, and everyone once the game is over. */
+  /** Only your own role — and everyone's at the end. */
   role: VillageRole | null
+  /** What you know for certain about them. */
+  knownRole: VillageRole | null
   claimedRole: VillageRole | null
-  /** Your own Inquisitor results. */
-  checkedHooded: boolean | null
   hasVoted: boolean
+  look: string
+  boundTo: number | null
   intro: VillagerIntro | null
 }
 
@@ -38,8 +46,8 @@ export interface Statement {
   speaker: number
   kind: StatementKind
   target: number | null
+  target2: number | null
   role: VillageRole | null
-  hooded: boolean | null
   text: string
 }
 
@@ -60,24 +68,45 @@ export interface VillageNote {
 export interface PendingAction {
   kind: PendingKind
   targets: number[]
+  picks: number
+  optional: boolean
+  info: string | null
+  canPardon: boolean
+}
+
+export interface HostView {
+  name: string
+  title: string
+  hue: number
+  style: string
+  greeting: string
+  roleNote: string
 }
 
 export interface VillageView {
   id: string
   villageName: string
   day: number
+  maxDays: number
   phase: VillagePhase
   introDone: boolean
-  me: { seat: number; name: string; role: VillageRole; alive: boolean; lastHealed: number | null }
+  host: HostView
+  me: { seat: number; name: string; role: VillageRole; alive: boolean; lastHealed: number | null; description: string; abilityUsed: boolean; manner: string | null }
   players: VillagerView[]
   pending: PendingAction | null
   today: Statement[]
   events: VillageEvent[]
   notes: VillageNote[]
-  dawn: { day: number; victim: number | null; saved: boolean } | null
-  verdict: { day: number; votes: Record<string, number>; hanged: number | null } | null
+  dawn: { day: number; dead: number[]; survived: number[]; clue: string | null; event: TownEvent } | null
+  verdict: { day: number; votes: Record<string, number>; tally: Record<string, number>; hanged: number[]; pardon: string | null } | null
+  todayEvent: TownEvent
+  todayEventText: string | null
+  clues: string[]
+  mayorRevealed: boolean
+  powersLost: boolean
+  sickSeat: number | null
   winner: Team | null
-  hoodedLeft: number
+  killerManner: string | null
   total: number
 }
 
@@ -94,9 +123,9 @@ export interface VillageSummary {
 }
 
 export interface VillageAction {
-  type: 'night' | 'continue' | 'speak' | 'vote' | 'shoot' | 'watch'
+  type: 'night' | 'confess' | 'continue' | 'speak' | 'vote' | 'pardon' | 'shoot' | 'watch'
   target?: number | null
+  target2?: number | null
   statement?: StatementKind
   role?: VillageRole
-  hooded?: boolean
 }

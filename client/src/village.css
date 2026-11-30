@@ -621,3 +621,61 @@
   .seat-v__title { display: none; }
   .village__bar { flex-wrap: wrap; font-size: 0.85rem; }
 }
+
+/* ---------- One killer: additions ---------- */
+
+.village__thaw { color: var(--muted); font-size: 0.85rem; }
+.village__host { font-size: 0.9rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+
+.village__event {
+  margin-bottom: 0.9rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  color: #d9c9f0;
+  background: rgba(90, 60, 140, 0.15);
+  border-left: 2px solid #8a6ac0;
+  border-radius: 0 4px 4px 0;
+}
+
+.village__event span {
+  display: block;
+  font-family: var(--font-caps);
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+
+.notes--clues li { border-left-color: #c9a6e0; color: #e4d6f0; }
+
+.vrole--killer { background: linear-gradient(180deg, #3d0e0b, #140504); border-color: #8b3a24; }
+.vrole--killer strong { color: #f0a090; }
+.vrole--confessor strong { color: #9cb8e8; }
+.vrole__manner { color: #f0a090 !important; font-style: italic; }
+
+.seat-v__look {
+  font-size: 0.68rem;
+  line-height: 1.15;
+  color: #bfb3a0;
+  text-align: center;
+}
+
+.chip--killer { color: #f0a090; border-color: #8b3a24; }
+.chip--confessor, .chip--gravedigger, .chip--beggar, .chip--tracker, .chip--witness { color: #9cb8e8; border-color: #34466a; }
+.chip--watchman, .chip--knight, .chip--blacksmith, .chip--herbalist { color: #9fd08a; border-color: #3d5a30; }
+.chip--known { font-weight: 600; }
+.chip--bound { color: #f08aa0; border-color: #7a3040; }
+
+.btn--small { padding: 0.3rem 0.7rem !important; font-size: 0.85rem !important; }
+.actions__row--roles { max-height: 128px; overflow-y: auto; }
+
+.role-flip__front--killer { background: linear-gradient(180deg, #5a0c08, #1a0403); border-color: #c0402a; }
+.role-flip__front--confessor, .role-flip__front--gravedigger, .role-flip__front--beggar, .role-flip__front--tracker, .role-flip__front--witness {
+  background: linear-gradient(180deg, #172036, #070a12); border-color: #34466a;
+}
+
+/* Twenty people need smaller cards. */
+.village--crowd .seat-v { width: 96px; }
+.village--crowd .seat-v .portrait { width: 46px; height: 55px; }
+.village--crowd .seat-v__title { display: none; }
+.village--crowd .seat-v__name { font-size: 0.8rem; }
+.village--crowd .chip { font-size: 0.68rem; padding: 0 5px; }

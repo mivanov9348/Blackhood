@@ -1,48 +1,54 @@
 # Blackhood
 
-Средновековна игра на **Мафия** в браузъра: затрупано от сняг село, тайни роли, нощи на убийства и дни на обвинения. Сингълплейър срещу NPC селяни; мултиплейърът е в менюто, но засега е празен. Самата игра е изцяло на английски.
+A medieval murder mystery in the browser. Up to 20 people are snowed in in a village — and **one of them is a killer**. Every night someone dies; every evening, before bed, the village votes who the killer is and hangs someone. Everyone has a secret role, the dead never reveal theirs, and one of five hosts tells the story. Singleplayer against NPC villagers is playable; multiplayer is in the menu but not built yet.
 
-> Старата версия със страноприемницата (Gifts, Bones) е запазена в локалния клон `inn-prototype`.
+📜 **Rules and documentation**
+- Rules: [RULES.md](docs/RULES.md) · Word: [English](docs/Blackhood-Concept-and-Rules-EN.docx) · [Български](docs/Blackhood-Concept-and-Rules-BG.docx)
+- Project documentation: [DOCUMENTATION.md](docs/DOCUMENTATION.md) · Word: [English](docs/Blackhood-Documentation-EN.docx)
+- Design ideas behind this version: [English](docs/Blackhood-Ideas-Town-Host-Roles-EN.docx) · [Български](docs/Blackhood-Ideas-Town-Host-Roles-BG.docx)
 
-📜 **Правила и документация (Word):**
-- Правила: [English](docs/Blackhood-Rules-EN.docx) · [Български](docs/Blackhood-Rules-BG.docx)
-- Документация на проекта: [English](docs/Blackhood-Documentation-EN.docx) · [Български](docs/Blackhood-Documentation-BG.docx)
-- Най-ранни бележки (от първия прототип): [BG](docs/progress.bg.md) · [EN](docs/progress.en.md)
+> The earlier inn version (the tavern games Gifts and Bones) is kept on the local branch `inn-prototype`.
 
-## Структура
+## The game in short
 
-| Папка | Какво е | С какво се отваря |
+- **8, 12, 16 or 20 people.** The Killer, the Confessor, the Healer and the Hunter are always there; the other roles are drawn at random (Watchman, Beggar, Tracker, Innkeeper, Witness, Herbalist, Knight, Blacksmith, Mayor, Judge, Bellringer, Apprentice, Twins, Matchmaker, Elder, Monk, Gravedigger…).
+- **Night** — the killer murders; the night roles act. **Morning** — the host announces the dead (never their role), sometimes a clue about the killer's looks, sometimes an event. **Day** — accuse, defend, claim a role, reveal a confession, say what you saw. **Evening** — vote: who is the killer?
+- The village wins when the killer dies. The killer wins when only two are left — or when the thaw opens the pass.
+- Every game: a different host (the Reeve, the Gravedigger, the Abbess, the Jester-King, the Witchfinder) and a different killer manner (Strangler, Poisoner, Butcher, Shadow, Preacher, Framer).
+
+## Layout
+
+| Folder | What it is | Opened with |
 |---|---|---|
-| `Blackhood.sln` | C# решението | **Visual Studio** |
-| `src/Blackhood.Engine` | Чиста логика: `Village/` (състояние, правила и фази, NPC AI, изглед) | |
-| `src/Blackhood.Data` | EF Core **code-first**: потребители, партии, логове, персонажи; миграциите са в `Migrations/` | |
-| `src/Blackhood.Api` | ASP.NET Core API: вход, село (`/api/village`), логове, админ на персонажите | |
-| `tests/Blackhood.Engine.Tests` | xUnit: правилата + симулация на цели села AI срещу AI (7/9/11 души) | |
-| `client/` | React + Vite + TypeScript: главно меню, пристигане в селото, екран на селото, админ | **VS Code** |
-| `content/characters/` | Персонажите като JSON, на английски — пълнят празна база (P01–P13 играят като селяни) | |
-| `content/portraits/` | Качените портрети | |
-| `tools/` | Внос на листовете, английски превод, генератор на Word документите (`node tools/word-docs/build.js`) | |
+| `Blackhood.sln` | The C# solution | **Visual Studio** |
+| `src/Blackhood.Engine` | Pure game logic — `Village/` holds the rules, hosts, NPC AI and per-seat view | |
+| `src/Blackhood.Data` | EF Core **code-first**: users, matches, logs, characters; migrations in `Migrations/` | |
+| `src/Blackhood.Api` | ASP.NET Core API: auth, village (`/api/village`), logs, character admin | |
+| `tests/Blackhood.Engine.Tests` | xUnit: rules, a scripted human for every role and host, AI-vs-AI balance | |
+| `client/` | React + Vite + TypeScript: menu, arrival, village screen, admin editor | **VS Code** |
+| `content/characters/` | Written characters as JSON (seed an empty database) | |
+| `tools/` | Docs generator (`node tools/word-docs/build.js`), one-click launcher, content tools | |
 
-## Пускане с един клик (за тестване)
+## One-click start (for testing)
 
-- **Двоен клик на `Start Blackhood.cmd`** (или на прекия път **Blackhood** на десктопа): пуска API-то и клиента в два минимизирани прозореца, изчаква ги и отваря играта в браузъра. Ако API-то вече върви от Visual Studio, ползва него.
-- **`Stop Blackhood.cmd`** (или **Stop Blackhood** на десктопа) спира и двете.
-- Преките пътища се създават наново с `tools/run/create-shortcuts.ps1`.
+- **Double-click `Start Blackhood.cmd`** (or the **Blackhood** desktop shortcut): starts the API and the client in two minimised windows, waits for them and opens the game. If the API is already running from Visual Studio, it uses that.
+- **`Stop Blackhood.cmd`** (or **Stop Blackhood** on the desktop) stops both.
+- Recreate the shortcuts with `tools/run/create-shortcuts.ps1`.
 
-## Пускане ръчно
+## Manual start
 
-**1. API** — във Visual Studio: стартов проект `Blackhood.Api`, профил **http**, F5. Или:
+**1. API** — in Visual Studio: startup project `Blackhood.Api`, profile **http**, F5. Or:
 
 ```powershell
 dotnet run --project src/Blackhood.Api --launch-profile http
 ```
 
-API-то слуша на `http://localhost:5125`. В Development при старт:
-- прилага миграциите към SQL Server LocalDB `(localdb)\MSSQLLocalDB`, база `Blackhood`
-- внася от `content/characters/` персонажите, които ги няма в базата
-- дава роля Admin на потребителите от `Admin:Users`
+The API listens on `http://localhost:5125`. In Development, on start it:
+- applies migrations to SQL Server LocalDB `(localdb)\MSSQLLocalDB`, database `Blackhood`
+- imports characters from `content/characters/` that are not in the database yet
+- grants the Admin role to the users in `Admin:Users`
 
-**2. Клиент** — в отделен терминал (или в терминала на VS Code):
+**2. Client** — in a separate terminal (or VS Code's terminal):
 
 ```powershell
 cd client
@@ -50,40 +56,46 @@ npm install
 npm run dev
 ```
 
-Отвори `http://localhost:5173`. Vite проксира `/api` към API-то, така че cookie-то за вход работи без CORS.
+Open `http://localhost:5173`. Vite proxies `/api` to the API, so the login cookie works without CORS.
 
-## Нова миграция (code-first)
-
-След промяна в ентититата (`src/Blackhood.Data`):
+## Tests
 
 ```powershell
-dotnet ef migrations add ИмеНаПромяната -p src/Blackhood.Data -s src/Blackhood.Api
+dotnet test
 ```
 
-Базата се обновява сама при следващо пускане на API-то.
+The balance simulation plays 500 NPC-only villages per size; the killer wins about 39–45% of them.
 
-## Проблеми
+## New migration (code-first)
 
-**`Cannot create file 'C:\Users\<ти>\Blackhood.mdf' because it already exists`** при старт на API-то.
-LocalDB инстанцията е „забравила“ базата, но файловете ѝ са още на диска. Закачи ги обратно (данните се запазват):
+After changing the entities (`src/Blackhood.Data`):
+
+```powershell
+dotnet ef migrations add NameOfTheChange -p src/Blackhood.Data -s src/Blackhood.Api
+```
+
+The database updates itself the next time the API starts.
+
+## Troubleshooting
+
+**`Cannot create file 'C:\Users\<you>\Blackhood.mdf' because it already exists`** when the API starts.
+The LocalDB instance has "forgotten" the database but its files are still on disk. Re-attach them (data is kept):
 
 ```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -Q "CREATE DATABASE [Blackhood] ON (FILENAME = N'$env:USERPROFILE\Blackhood.mdf'), (FILENAME = N'$env:USERPROFILE\Blackhood_log.ldf') FOR ATTACH;"
 ```
 
-Ако не ти трябват данните, изтрий двата файла `Blackhood.mdf` и `Blackhood_log.ldf` от `%USERPROFILE%` — API-то ще създаде базата наново и ще внесе персонажите.
+If you don't need the data, delete `Blackhood.mdf` and `Blackhood_log.ldf` from `%USERPROFILE%` — the API recreates the database and imports the characters.
 
-## Тестов акаунт (само локално)
+## Test accounts (local only)
 
-| Име | Имейл | Парола | Роля |
+| Name | E-mail | Password | Role |
 |---|---|---|---|
 | `tester` | `tester@blackhood.test` | `candlelight42` | Admin |
 | `quick` | `quick@blackhood.test` | `1` | — |
 
-В Development паролата при регистрация няма ограничения (може и „1“).
+In Development registration accepts any password (even "1").
 
-## Логове на игрите
+## Game logs
 
-Всяко село пише ред по ред в таблицата `GameLogs`: начало с ролите, всеки ход на играча, събитията, грешките, тайните нощни отчети и резултата. Админите ги виждат на `GET /api/admin/logs` и `GET /api/admin/logs/{matchId}`.
-
-Админите виждат линк **Персонажи** в главното меню → `/admin`.
+Every village writes its play-by-play to the `GameLogs` table: roles, host, killer manner and looks at the start, each move, the public events, the private night findings and the result. Admins read them at `GET /api/admin/logs` and `GET /api/admin/logs/{matchId}`. Admins also see a **Characters** link in the menu → `/admin`.

@@ -3,20 +3,21 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Snow } from '../components/Snow'
-import { roleInfo } from '../game/text'
+import { roleAs } from '../game/text'
 import type { VillageSummary, VillageView } from '../game/types'
 import '../village.css'
 
 const sizes = [
-  { players: 7, label: 'A hamlet', note: '7 souls · 2 Hooded' },
-  { players: 9, label: 'A village', note: '9 souls · 2 Hooded · a Hunter' },
-  { players: 11, label: 'A town', note: '11 souls · 3 Hooded · a Hunter' },
+  { players: 8, label: 'A hamlet', note: '8 souls · thaw on day 3' },
+  { players: 12, label: 'A village', note: '12 souls · thaw on day 4' },
+  { players: 16, label: 'A large village', note: '16 souls · thaw on day 5' },
+  { players: 20, label: 'A town', note: '20 souls · thaw on day 5' },
 ]
 
 export default function VillageMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const [size, setSize] = useState(9)
+  const [size, setSize] = useState(12)
   const [recent, setRecent] = useState<VillageSummary[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,7 +55,7 @@ export default function VillageMenu() {
 
       <main className="menu__main">
         <h1 className="logo">Blackhood</h1>
-        <p className="tagline">A village cut off by snow. Some of your neighbours wear black hoods at night.</p>
+        <p className="tagline">A village cut off by snow. One of your neighbours is a killer.</p>
 
         <section className="menu__nav">
           <h2 className="menu__heading">Singleplayer</h2>
@@ -72,7 +73,7 @@ export default function VillageMenu() {
           {unfinished && (
             <button className="btn btn--wide" onClick={() => navigate(`/village/${unfinished.id}`)}>
               Return to {unfinished.villageName}
-              <small>day {unfinished.day} · you are {roleInfo[unfinished.role].name.toLowerCase()}</small>
+              <small>day {unfinished.day} · you are {roleAs(unfinished.role)}</small>
             </button>
           )}
           {error && <p className="form-error">{error}</p>}
@@ -93,7 +94,7 @@ export default function VillageMenu() {
                 {recent.filter((r) => r.phase === 'Finished').map((r) => (
                   <li key={r.id}>
                     <Link className="link" to={`/village/${r.id}`}>{r.villageName}</Link>
-                    <span>{r.players} souls · {roleInfo[r.role].name} · day {r.day}</span>
+                    <span>{r.players} souls · {r.role} · day {r.day}</span>
                     <strong className={r.won ? 'won' : 'lost'}>{r.won ? 'won' : 'lost'}</strong>
                   </li>
                 ))}
@@ -110,17 +111,17 @@ function Rules() {
   return (
     <div className="rules">
       <p>
-        Everyone gets a secret role. <strong>The Hooded</strong> know each other and kill one person every night. Everyone else is the village, and
-        wins by hanging every Hooded. The Hooded win when they are as many as the honest folk.
+        Up to 20 people are snowed in. Among them is <strong>one Killer</strong>. Everyone has a secret role; everyone else wants the Killer
+        dead. The dead never reveal who they were — and anyone may lie about their role.
       </p>
       <ul>
-        <li><strong>Night</strong> — the Hooded choose a victim, the <em>Healer</em> protects someone, the <em>Inquisitor</em> questions someone.</li>
-        <li><strong>Dawn</strong> — the village learns who died. The dead show their true role.</li>
-        <li><strong>The square</strong> — two rounds of talk: accuse, agree, defend, claim a role, reveal an inquiry — or keep quiet. Anyone may lie.</li>
-        <li><strong>The vote</strong> — the most votes hangs at dusk. A tie hangs nobody.</li>
-        <li><strong>The Hunter</strong> — when they die, they shoot one person.</li>
+        <li><strong>Night</strong> — the Killer murders someone; the night roles act (Healer, Watchman, Beggar, Tracker…).</li>
+        <li><strong>Morning</strong> — the host announces the dead (never their role), sometimes a clue about the Killer, sometimes an event. The Confessor learns one person’s exact role.</li>
+        <li><strong>The square</strong> — accuse, agree, defend, claim a role, reveal what you know, say what you saw — or keep quiet.</li>
+        <li><strong>Evening</strong> — before bed everyone votes: <em>who is the Killer?</em> The most votes hangs; a tie hangs nobody.</li>
       </ul>
-      <p>Watch the faces: a liar sometimes betrays themselves with a gesture.</p>
+      <p>The village wins when the Killer dies. The Killer wins when only two are left — or when the thaw opens the pass.</p>
+      <p>Each game one of five hosts tells the story, each with their own manner.</p>
     </div>
   )
 }

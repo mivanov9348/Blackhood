@@ -7,53 +7,64 @@ namespace Blackhood.Engine.Tests;
 public class VillageSimulationTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData(7)]
-    [InlineData(9)]
-    [InlineData(11)]
+    [InlineData(8)]
+    [InlineData(12)]
+    [InlineData(16)]
+    [InlineData(20)]
     public void Npc_villages_finish_with_a_fair_balance(int players)
     {
-        const int games = 400;
-        int hoodedWins = 0, days = 0, saves = 0, shots = 0, claims = 0, hangs = 0, hoodHangs = 0, day1Hood = 0, shotHoods = 0, tells = 0;
+        const int games = 500;
+        var killerDeath = new int[16]; var causes = new Dictionary<string,int>(); int killerWins = 0, days = 0, clues = 0, events = 0, saves = 0, reveals = 0, wrongHangs = 0;
+        var byHost = new Dictionary<HostKind, (int Games, int Killer)>();
         for (var s = 0; s < games; s++)
         {
-            var m = VillageGame.Create(null, 1000 + s, Fixtures.Guests(), players);
+            var m = VillageGame.Create(null, 5000 + s, Fixtures.Guests(), players);
             Assert.Equal(VillagePhase.Finished, m.Phase);
-            if (m.Winner == Team.Hooded) hoodedWins++;
+            if (m.Winner == Team.Killer) killerWins++;
+            if (m.Killer!.DiedDay is { } kd) { killerDeath[Math.Min(15, kd)]++; var c = m.Killer.DeathCause.ToString(); causes[c] = causes.GetValueOrDefault(c) + 1; }
+            var h = byHost.GetValueOrDefault(m.Host);
+            byHost[m.Host] = (h.Games + 1, h.Killer + (m.Winner == Team.Killer ? 1 : 0));
             days += m.Day;
-            saves += m.Events.Count(e => e.Kind == "dawn" && e.Text.Contains("splintered"));
-            shots += m.Events.Count(e => e.Kind == "shot");
-            claims += m.Statements.Count(st => st.Kind == StatementKind.Investigation);
-            hangs += m.Players.Count(p => p.DeathCause == DeathCause.Hanged);
-            hoodHangs += m.Players.Count(p => p.DeathCause == DeathCause.Hanged && p.Role == VillageRole.Hooded);
-            day1Hood += m.Players.Count(p => p.DeathCause == DeathCause.Hanged && p.Role == VillageRole.Hooded && p.DiedDay == 1);
-            shotHoods += m.Players.Count(p => p.DeathCause == DeathCause.Shot && p.Role == VillageRole.Hooded);
-            tells += m.Events.Count(e => e.Kind == "tell");
+            clues += m.CluesGiven.Count;
+            events += m.Events.Count(e => e.Kind == "event");
+            saves += m.Events.Count(e => e.Kind == "dawn" && e.Text.Contains("survived"));
+            reveals += m.Statements.Count(st => st.Kind == StatementKind.Reveal);
+            wrongHangs += m.Players.Count(p => p.DeathCause == DeathCause.Hanged && p.Role != VillageRole.Killer);
         }
-        var rate = hoodedWins / (double)games;
-        var line = $"{players} players: Hooded win {rate:P1}, avg days {days / (double)games:F1}, saves {saves}, hunter shots {shots} ({shotHoods} on Hooded), " +
-                   $"inquisitor claims {claims}, hanged {hangs} ({hoodHangs} Hooded, {day1Hood} on day 1), tells {tells}";
+        var rate = killerWins / (double)games;
+        var line = $"{players} people: Killer wins {rate:P1}, avg days {days / (double)games:F1}, clues {clues}, events {events}, reveals {reveals}, innocents hanged {wrongHangs} | "
+                   + string.Join(", ", byHost.Select(kv => $"{kv.Key} {kv.Value.Killer * 100 / Math.Max(1, kv.Value.Games)}%"));
+        line += " | killer dies on day: " + string.Join(" ", killerDeath.Select((n, d) => $"{d}:{n}").Skip(1).Take(8)) + " | " + string.Join(", ", causes.Select(kv => kv.Key + " " + kv.Value));
         output.WriteLine(line);
         Console.WriteLine("SIM " + line);
-        Assert.InRange(rate, 0.25, 0.75);
+        Assert.InRange(rate, 0.30, 0.60);
     }
 
     [Theory]
-    [InlineData(VillageRole.Villager)]
-    [InlineData(VillageRole.Hooded)]
+    [InlineData(VillageRole.Killer)]
+    [InlineData(VillageRole.Confessor)]
     [InlineData(VillageRole.Healer)]
-    [InlineData(VillageRole.Inquisitor)]
     [InlineData(VillageRole.Hunter)]
+    [InlineData(VillageRole.Villager)]
+    [InlineData(VillageRole.Watchman)]
+    [InlineData(VillageRole.Beggar)]
+    [InlineData(VillageRole.Tracker)]
+    [InlineData(VillageRole.Innkeeper)]
+    [InlineData(VillageRole.Herbalist)]
+    [InlineData(VillageRole.Blacksmith)]
+    [InlineData(VillageRole.Bellringer)]
+    [InlineData(VillageRole.Matchmaker)]
+    [InlineData(VillageRole.Judge)]
+    [InlineData(VillageRole.Monk)]
+    [InlineData(VillageRole.Mayor)]
     public void A_scripted_human_can_play_every_role_to_the_end(VillageRole role)
     {
-        foreach (var size in VillageRules.Sizes)
-        {
-            if (role == VillageRole.Hunter && size < 9) continue;
-            for (var s = 0; s < 20; s++)
+        foreach (var host in Enum.GetValues<HostKind>())
+            for (var s = 0; s < 4; s++)
             {
-                var m = Fixtures.WithHumanRole(role, size, seed: s * 37 + 1);
+                var m = Fixtures.WithHumanRole(role, 20, seed: s * 101 + (int)host * 7 + 1, host: host);
                 Fixtures.PlayHuman(m);
                 Assert.Equal(VillagePhase.Finished, m.Phase);
             }
-        }
     }
 }

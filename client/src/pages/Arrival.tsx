@@ -3,18 +3,21 @@ import { api } from '../api'
 import { Portrait } from '../components/Portrait'
 import { Snow } from '../components/Snow'
 import { useTypewriter } from '../components/useTypewriter'
-import { roleInfo } from '../game/text'
-import type { VillagerView, VillageView } from '../game/types'
+import { roleGoal } from '../game/text'
+import type { HostView, VillagerView, VillageView } from '../game/types'
 import '../arrival.css'
 
-type Step = { kind: 'road' } | { kind: 'villager'; index: number } | { kind: 'role' }
+type Step = { kind: 'road' } | { kind: 'host' } | { kind: 'villager'; index: number } | { kind: 'role' }
+
+/** Long villages introduce only a handful of faces; the rest are met in the square. */
+const MAX_MEETINGS = 6
 
 /**
- * The arrival: the snowy road, the villagers one by one, then the secret role.
+ * The arrival: the snowy road, the host, a few villagers, then the secret role.
  * Everything shown here is public except the player's own role.
  */
 export default function Arrival({ match, onDone }: { match: VillageView; onDone: (v: VillageView) => void }) {
-  const villagers = useMemo(() => match.players.filter((p) => !p.isMe), [match.players])
+  const villagers = useMemo(() => match.players.filter((p) => !p.isMe && p.intro).slice(0, MAX_MEETINGS), [match.players])
   const [step, setStep] = useState<Step>({ kind: 'road' })
   const [busy, setBusy] = useState(false)
 
@@ -30,7 +33,8 @@ export default function Arrival({ match, onDone }: { match: VillageView; onDone:
 
   const next = useCallback(() => {
     setStep((s) => {
-      if (s.kind === 'road') return { kind: 'villager', index: 0 }
+      if (s.kind === 'road') return { kind: 'host' }
+      if (s.kind === 'host') return villagers.length > 0 ? { kind: 'villager', index: 0 } : { kind: 'role' }
       if (s.kind === 'villager') return s.index + 1 < villagers.length ? { kind: 'villager', index: s.index + 1 } : { kind: 'role' }
       return s
     })
@@ -50,7 +54,10 @@ export default function Arrival({ match, onDone }: { match: VillageView; onDone:
       </button>
 
       {step.kind === 'road' && <Road match={match} onNext={next} />}
-      {step.kind === 'villager' && <Meeting key={step.index} villager={villagers[step.index]} onNext={next} last={step.index === villagers.length - 1} />}
+      {step.kind === 'host' && <HostGreeting host={match.host} onNext={next} />}
+      {step.kind === 'villager' && (
+        <Meeting key={step.index} host={match.host} villager={villagers[step.index]} onNext={next} last={step.index === villagers.length - 1} others={match.total - 1 - villagers.length} />
+      )}
       {step.kind === 'role' && <RoleDeal match={match} onSit={finishIntro} busy={busy} />}
 
       {met.length > 0 && (
@@ -106,13 +113,41 @@ function Road({ match, onNext }: { match: VillageView; onNext: () => void }) {
   )
 }
 
-function Meeting({ villager, onNext, last }: { villager: VillagerView; onNext: () => void; last: boolean }) {
+function HostFigure({ host, small = false }: { host: HostView; small?: boolean }) {
+  return (
+    <div className={small ? 'host-figure host-figure--small' : 'host-figure'}>
+      <div className="host-figure__candle" aria-hidden="true" />
+      <Portrait hue={host.hue} host />
+      <div className="nameplate nameplate--host">
+        <strong>{host.name}</strong>
+        <span>{host.title}</span>
+      </div>
+    </div>
+  )
+}
+
+function HostGreeting({ host, onNext }: { host: HostView; onNext: () => void }) {
+  const { shown, done, finish } = useTypewriter(host.greeting)
+  const advance = useAdvance(done, finish, onNext)
+
+  return (
+    <div className="stage-center" onClick={advance}>
+      <HostFigure host={host} />
+      <Speech speaker={host.name} text={shown} />
+      {done && <p className="gesture">*{host.style}*</p>}
+      {done && <span className="hint">tonight your host is {host.title.toLowerCase()}</span>}
+    </div>
+  )
+}
+
+function Meeting({ host, villager, onNext, last, others }: { host: HostView; villager: VillagerView; onNext: () => void; last: boolean; others: number }) {
   const intro = villager.intro
   const { shown, done, finish } = useTypewriter(intro?.line ?? '…')
   const advance = useAdvance(done, finish, onNext)
 
   return (
     <div className="stage-center guest-stage" onClick={advance}>
+      <HostFigure host={host} small />
       <div className="guest-card">
         <Portrait hue={villager.portraitHue} code={villager.code} hasImage={villager.hasPortrait} className="guest-card__portrait" />
         <div className="nameplate guest-card__plate">
@@ -121,23 +156,17 @@ function Meeting({ villager, onNext, last }: { villager: VillagerView; onNext: (
         </div>
       </div>
 
-      <div className="speech speech--guest">
-        <span className="speech__speaker">{villager.name}</span>
-        <q className="speech__text">{shown}</q>
-        {done && intro?.direction && <span className="speech__direction">({intro.direction})</span>}
-      </div>
-      {done && intro?.gesture && <p className="gesture">*{intro.gesture.charAt(0).toLowerCase() + intro.gesture.slice(1)}*</p>}
-      {done && <span className="hint">{last ? 'night is falling' : 'next villager'}</span>}
+      <Speech speaker={villager.name} text={shown} variant="guest" direction={done ? intro?.direction : null} />
+      {done && <p className="gesture">{villager.look}</p>}
+      {done && <span className="hint">{last ? (others > 0 ? `${others} more you will meet in the square` : 'night is falling') : 'next villager'}</span>}
     </div>
   )
 }
 
 function RoleDeal({ match, onSit, busy }: { match: VillageView; onSit: () => void; busy: boolean }) {
   const [flipped, setFlipped] = useState(false)
-  const { shown, done, finish } = useTypewriter('That night, a folded note is slipped under your door.')
-  const role = roleInfo[match.me.role]
+  const { shown, done, finish } = useTypewriter(`That night, a folded note is slipped under your door. “${match.host.roleNote}”`)
   useAdvance(done, finish, flipped ? onSit : () => setFlipped(true))
-  const partners = match.players.filter((p) => !p.isMe && p.role === 'Hooded')
 
   return (
     <div className="stage-center role-stage">
@@ -148,10 +177,10 @@ function RoleDeal({ match, onSit, busy }: { match: VillageView; onSit: () => voi
           <span className="role-flip__back">A sealed note</span>
           <span className={`role-flip__front role-flip__front--${match.me.role.toLowerCase()}`}>
             <small>You are</small>
-            <strong>{role.name}</strong>
-            <em>{role.goal}</em>
-            <span>{role.hint}</span>
-            {partners.length > 0 && <span className="role-flip__partners">Your brothers: {partners.map((p) => p.name).join(', ')}</span>}
+            <strong>{match.me.role}</strong>
+            <em>{roleGoal(match.me.role)}</em>
+            <span>{match.me.description}</span>
+            {match.me.manner && <span className="role-flip__partners">{match.me.manner}</span>}
           </span>
         </span>
       </button>
@@ -163,6 +192,16 @@ function RoleDeal({ match, onSit, busy }: { match: VillageView; onSit: () => voi
       ) : (
         done && <span className="hint">unfold the note</span>
       )}
+    </div>
+  )
+}
+
+function Speech({ speaker, text, variant = 'host', direction }: { speaker: string; text: string; variant?: 'host' | 'guest'; direction?: string | null }) {
+  return (
+    <div className={`speech speech--${variant}`}>
+      <span className="speech__speaker">{speaker}</span>
+      <q className="speech__text">{text}</q>
+      {direction && <span className="speech__direction">({direction})</span>}
     </div>
   )
 }

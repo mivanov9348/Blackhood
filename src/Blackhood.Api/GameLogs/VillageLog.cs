@@ -7,8 +7,8 @@ public static class VillageLog
 {
     public static void Start(GameLogWriter log, VillageMatch m) =>
         log.Add(m.Day, m.Phase.ToString(), "start",
-            $"{m.VillageName}, {m.Players.Count} souls, seed {m.Seed}. " + string.Join(", ", m.Players.Select(p => $"{p.Seat} {p.Name} = {p.Role}")),
-            new { m.Seed, m.VillageName, Players = m.Players.Select(p => new { p.Seat, p.Name, Code = p.Guest?.Code, p.IsHuman, p.Role, p.Traits }) });
+            $"{m.VillageName}, {m.Players.Count} souls, host {m.Host}, killer manner {m.Manner}, seed {m.Seed}. " + string.Join(", ", m.Players.Select(p => $"{p.Seat} {p.Name} = {p.Role}")),
+            new { m.Seed, m.VillageName, m.Host, m.Manner, Players = m.Players.Select(p => new { p.Seat, p.Name, Code = p.Guest?.Code, p.IsHuman, p.Role, p.Traits, Look = p.Look.ToString() }) });
 
     public static void Action(GameLogWriter log, int day, VillagePhase phase, object action) =>
         log.Add(day, phase.ToString(), "action", action.ToString() ?? "", action);

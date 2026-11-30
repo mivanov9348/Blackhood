@@ -1,14 +1,18 @@
-// Builds the Word documents in docs/:
-//   Blackhood-Rules-EN.docx / -BG.docx
-//   Blackhood-Documentation-EN.docx / -BG.docx
-// Usage: node tools/word-docs/build.js
+// Builds the documents in docs/:
+//   Blackhood-Concept-and-Rules-EN.docx / -BG.docx   (the rules)
+//   Blackhood-Documentation-EN.docx                  (the project documentation)
+//   Blackhood-Ideas-Town-Host-Roles-EN.docx / -BG.docx (design ideas)
+//   RULES.md and DOCUMENTATION.md                    (English, readable on GitHub)
+// Usage: node tools/word-docs/build.js [file.docx ...]
 const fs = require('fs')
 const path = require('path')
 const {
   AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, LevelFormat, Packer, PageNumber,
   Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
 } = require('docx')
-const content = require('./content')
+const content = { ...require('./content'), ...require('./concept'), ...require('./ideas') }
+// Optional: build only the files named on the command line.
+const only = process.argv.slice(2)
 
 const OUT = path.resolve(__dirname, '../../docs')
 const FONT = 'Calibri'
@@ -125,11 +129,40 @@ function buildDoc({ title, subtitle, header, blocks }) {
   })
 }
 
+// ---- Markdown (for GitHub) ----
+function markdown({ title, subtitle, blocks }) {
+  const cell = (t) => String(t).replace(/\|/g, '\\|')
+  const row = (cells) => `| ${cells.map(cell).join(' | ')} |`
+  const out = [`# ${title}`, '', `*${subtitle}*`, '']
+  for (const b of blocks) {
+    switch (b.t) {
+      case 'h1': out.push(`## ${b.v}`, ''); break
+      case 'h2': out.push(`### ${b.v}`, ''); break
+      case 'p': out.push(b.v, ''); break
+      case 'note': out.push(`> ${b.v}`, ''); break
+      case 'ul': out.push(...b.v.map((x) => `- ${x}`), ''); break
+      case 'ol': out.push(...b.v.map((x, i) => `${i + 1}. ${x}`), ''); break
+      case 'table': out.push(row(b.head), `|${b.head.map(() => '---').join('|')}|`, ...b.rows.map(row), ''); break
+    }
+  }
+  return out.join('\n')
+}
+const markdownFiles = {
+  'RULES.md': 'Blackhood-Concept-and-Rules-EN.docx',
+  'DOCUMENTATION.md': 'Blackhood-Documentation-EN.docx',
+}
+
 ;(async () => {
   fs.mkdirSync(OUT, { recursive: true })
   for (const [file, doc] of Object.entries(content)) {
+    if (only.length && !only.includes(file)) continue
     const buffer = await Packer.toBuffer(buildDoc(doc))
     fs.writeFileSync(path.join(OUT, file), buffer)
     console.log('wrote docs/' + file)
+  }
+  for (const [md, source] of Object.entries(markdownFiles)) {
+    if (only.length && !only.includes(md) && !only.includes(source)) continue
+    fs.writeFileSync(path.join(OUT, md), markdown(content[source]))
+    console.log('wrote docs/' + md)
   }
 })()
